@@ -184,7 +184,7 @@ public OnPluginStart()
     g_DetourDropAmmoPack = DynamicDetour.FromConf(conf, "CTFPlayer::DropAmmoPack");
     g_DetourDropAmmoPack.Enable(Hook_Pre, Detour_DropAmmoPack);
 
-    g_DetourCreateRagdollEntity = DynamicDetour.FromConf(conf, "CTFPlayer::DropAmmoPack");
+    g_DetourCreateRagdollEntity = DynamicDetour.FromConf(conf, "CTFPlayer::CreateRagdollEntity");
     g_DetourCreateRagdollEntity.Enable(Hook_Pre, Detour_CreateRagdollEntity);
 
     g_DetourComputeIncursionDistance = DynamicDetour.FromConf(conf, "CTFNavMesh::ComputeIncursionDistances");
