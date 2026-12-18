@@ -502,7 +502,13 @@ void PVE_RenameBotClient(int client)
     // Make a static variable to store current local name index.
     static int currentName = -1;
     // Rotate the names
-    int        maxNames    = g_hBotNames.Length;
+    int        maxNames    = g_hBotNames == null ? 0 : g_hBotNames.Length;
+    // No names configured: keep the bot's default name.
+    if (maxNames == 0)
+    {
+        return;
+    }
+
     currentName++;
     currentName = currentName % maxNames;
 
