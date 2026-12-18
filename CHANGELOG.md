@@ -4,7 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.4...HEAD)
+## [Unreleased](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.5...HEAD)
+
+## [0.9.5](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.4...0.9.5) - 2026-12-18
+
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+### What's Changed
+
+* Update gamedata from Blitz by @github-actions\[bot\] in https://github.com/moonlydays/TF2_EngineerPVE/pull/13
+* Skip weapon slots with an empty weapon list by @moonlydays in https://github.com/moonlydays/TF2_EngineerPVE/pull/15
+* Hook CreateRagdollEntity with its own gamedata entry by @moonlydays in https://github.com/moonlydays/TF2_EngineerPVE/pull/16
+* Skip renaming bots when no names are configured by @moonlydays in https://github.com/moonlydays/TF2_EngineerPVE/pull/14
+
+### New Contributors
+
+* @github-actions\[bot\] made their first contribution in https://github.com/moonlydays/TF2_EngineerPVE/pull/13
+* @moonlydays made their first contribution in https://github.com/moonlydays/TF2_EngineerPVE/pull/15
+
+**Full Changelog**: https://github.com/moonlydays/TF2_EngineerPVE/compare/0.9.4...0.9.5
 
 ## [0.9.4](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.3...0.9.4) - 2026-12-08
 
@@ -20,7 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.9.2](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.1...0.9.2) - 2025-10-10
 
-* [#9](https://github.com/MoonlyDays/TF2_EngineerPVE/pull/9) Fixed replay bot getting assigned a team 
+* [#9](https://github.com/MoonlyDays/TF2_EngineerPVE/pull/9) Fixed replay bot getting assigned a team
 * [#10](https://github.com/MoonlyDays/TF2_EngineerPVE/pull/10) Round timer is now continuous on mullti-stage maps
 
 ## [0.9.1](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.0...0.9.1) - 2025-08-09
@@ -101,7 +118,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## 0.4.0
 
-* Added `sm_danepve_respawn_bots_on_round_end` (default: 0) to stop bots from respawning during round end. 
+* Added `sm_danepve_respawn_bots_on_round_end` (default: 0) to stop bots from respawning during round end.
 * Added `sm_danepve_max_playing_humans` (default: 12), `sm_danepve_max_connected_humans` (default: 16).
 * `sm_danepve_max_connected_humans` affects visible max players.
 * Increased Engineer Bots's max health to 180.
