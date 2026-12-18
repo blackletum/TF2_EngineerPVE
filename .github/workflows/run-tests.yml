@@ -3,7 +3,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [ main ]
+    branches: [ master ]
   workflow_call:
 
 permissions:
@@ -18,6 +18,6 @@ jobs:
     name: SourceMod
     uses: ampersoftware/sptest/.github/workflows/sptest.yml@main
     with:
-      paths: sourcemod/scripting/...
+      paths: scripting/...
       sourcemod: '1.12'
       coverage: true
