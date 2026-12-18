@@ -1,0 +1,91 @@
+name: Verify Gamedata
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: verify-gamedata
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  GAMEDATA: gamedata/tf2.engipve.txt
+
+jobs:
+  verify:
+    name: Verify gamedata with Blitz
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Query Blitz
+        run: |
+          curl -fsS --retry 3 --retry-delay 10 --max-time 300 \
+            -X POST https://blitz.mikusch.tf/api/verify \
+            -H 'accept: application/x-ndjson' \
+            -H 'content-type: text/plain;charset=UTF-8' \
+            --data-binary @"$GAMEDATA" \
+            -o "$RUNNER_TEMP/response.ndjson"
+
+          # The stream is progress lines followed by a single result line
+          jq -c 'select(.result)' "$RUNNER_TEMP/response.ndjson" | tail -n1 > "$RUNNER_TEMP/result.json"
+          if [ ! -s "$RUNNER_TEMP/result.json" ]; then
+            echo "::error::Blitz response contained no result"
+            tail -c 2000 "$RUNNER_TEMP/response.ndjson"
+            exit 1
+          fi
+
+          PARSE_ERROR=$(jq -r '.result.report.parseError // empty' "$RUNNER_TEMP/result.json")
+          if [ -n "$PARSE_ERROR" ]; then
+            echo "::error::Blitz could not parse gamedata: $PARSE_ERROR"
+            exit 1
+          fi
+
+      - name: Apply suggested gamedata
+        run: |
+          # -j: write the target verbatim, without adding a trailing newline
+          jq -j '.result.report.target' "$RUNNER_TEMP/result.json" > "$GAMEDATA"
+          git diff --stat
+
+      - name: Build PR body
+        run: |
+          jq -r '
+            .result as $r
+            | ($r.report.games | map(.targetNotes[]) | map(select(.tone == "WARN" or .tone == "BAD"))) as $flagged
+            | ($r.report.games | map(.targetNotes[]) | map(.tone) | group_by(.) | map("\(.[0]): \(length)") | join(", ")) as $counts
+            | [
+                "Automated gamedata check against [Blitz](https://blitz.mikusch.tf/verify).",
+                "",
+                "**Matching builds:** \($r.matchingBuilds | to_entries | map("\(.key) \(.value | join(", "))") | join("; "))",
+                "**Lines inserted:** \($r.report.inserted | length), **replaced:** \($r.report.replaced | length)",
+                "**Notes:** \($counts)",
+                "",
+                "## Needs review",
+                "",
+                (if ($flagged | length) == 0 then "Nothing flagged as WARN or BAD."
+                 else ($flagged | map("- **\(.tone)** line \(.line): \(.reason)") | join("\n")) end),
+                "",
+                "> Low-confidence values (REVIEW / INDIRECT_ANCHOR) must be tested on a server before merging."
+              ]
+            | join("\n")
+          ' "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/pr-body.md"
+          cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: blitz/gamedata-update
+          base: master
+          add-paths: ${{ env.GAMEDATA }}
+          commit-message: Update gamedata from Blitz
+          title: Update gamedata from Blitz
+          body-path: ${{ runner.temp }}/pr-body.md
+          labels: gamedata
+          delete-branch: true
