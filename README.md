@@ -115,7 +115,7 @@ The same tests run in CI on every pull request and push to `master`.
 
 ## Contributing
 
-Open a pull request with your change. The maintainers review it and merge it if it fits the project's goals.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the plugin, run the tests and open a pull request.
 
 ## Changelog
 
