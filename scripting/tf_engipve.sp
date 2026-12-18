@@ -550,7 +550,8 @@ void PVE_EquipBotItems(int client)
 // Give a bot a random weapon in slot from an array defined in ArrayList
 void PVE_GiveBotRandomSlotWeaponFromArrayList(int client, int slot, ArrayList array)
 {
-    if (array == INVALID_HANDLE)
+    // No weapons configured for this slot: keep the bot's default weapon.
+    if (array == INVALID_HANDLE || array.Length == 0)
     {
         return;
     }
