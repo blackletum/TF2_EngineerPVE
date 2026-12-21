@@ -82,7 +82,7 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           branch: blitz/gamedata-update
-          base: master
+          base: main
           add-paths: ${{ env.GAMEDATA }}
           commit-message: Update gamedata from Blitz
           title: Update gamedata from Blitz
