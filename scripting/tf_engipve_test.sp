@@ -225,7 +225,31 @@ public void Test_ReloadCommandNeedsAdminAccess()
 
     SPTest_RunCommand(client, "sm_engipve_reload");
 
-    SPTest_AssertOutputContains("[console #1] [SM] You do not have access to this command.");
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
+    SPTest_AssertConVar("tf_bot_quota", "3");
+}
+
+public void Test_ReloadCommandRunsForAnAdminWhoCanChangeMaps()
+{
+    int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_CHANGEMAP);
+    SPTest_SetConVar("tf_bot_quota", "3");
+
+    SPTest_RunCommand(client, "sm_engipve_reload");
+
+    SPTest_AssertConVar("tf_bot_quota", "16");
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] Engineer PVE config was reloaded!");
+}
+
+public void Test_ReloadCommandIsRefusedToAdminsWithOtherFlags()
+{
+    int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_KICK | ADMFLAG_BAN);
+    SPTest_SetConVar("tf_bot_quota", "3");
+
+    SPTest_RunCommand(client, "sm_engipve_reload");
+
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
     SPTest_AssertConVar("tf_bot_quota", "3");
 }
 
@@ -388,12 +412,12 @@ public void Test_AutoTeamSendsTheHumanToBlue()
 public void Test_BecomeEngiBotMovesTheCallerToRed()
 {
     int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_ROOT);
 
-    // Clients have no admin flags in the fake server, so call the root-only command's handler directly.
-    cBecomeEngiBot(client, 0);
+    SPTest_RunCommand(client, "sm_becomeengibot");
 
     SPTest_AssertEquals(TFTeam_Bots, TF2_GetClientTeam(client));
-    SPTest_AssertOutputContains("[center #1] You are now an Engineer bot!");
+    SPTest_AssertMessage(client, MessageDest_Center, "You are now an Engineer bot!");
 }
 
 public void Test_BecomeEngiBotNeedsRootAccess()
@@ -402,8 +426,19 @@ public void Test_BecomeEngiBotNeedsRootAccess()
 
     SPTest_RunCommand(client, "sm_becomeengibot");
 
-    SPTest_AssertOutputContains("[console #1] [SM] You do not have access to this command.");
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
     SPTest_AssertNotCalled("ChangeClientTeam(");
+}
+
+public void Test_BecomeEngiBotIsRefusedToAdminsWithoutRoot()
+{
+    int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_GENERIC | ADMFLAG_CHANGEMAP | ADMFLAG_CHEATS);
+
+    SPTest_RunCommand(client, "sm_becomeengibot");
+
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
+    SPTest_AssertEquals(TFTeam_Unassigned, TF2_GetClientTeam(client));
 }
 
 //-------------------------------------------------------//
@@ -598,7 +633,7 @@ public void Test_SpiesCannotCaptureRightAfterAPointIsCaptured()
     FirePointCaptured();
 
     SPTest_AssertFloatEquals(-1.0, TF2AttribFake_Get(spy, "increase player capture value"));
-    SPTest_AssertOutputContains("[hint #1] Capturing points is not allowed for Spies for the next 20.00 seconds");
+    SPTest_AssertMessage(spy, MessageDest_Hint, "Capturing points is not allowed for Spies for the next 20.00 seconds");
 }
 
 public void Test_OtherClassesCanStillCapture()
@@ -895,11 +930,11 @@ public void Test_ASecondCaptureDoesNotRestartTheBlock()
 
 public void Test_TeamSwitchingIsDisabled()
 {
-    SPTest_ConnectClient("Alice");
+    int client = SPTest_ConnectClient("Alice");
 
     // A gamerules virtual hook, which SPTest_CallDetour does not drive: call the callback as DHooks would.
     SPTest_AssertEquals(MRES_Supercede, CTFGameRules_HandleSwitchTeams(0, null));
-    SPTest_AssertOutputContains("[chat #1] Team switching is disabled.");
+    SPTest_AssertMessage(client, MessageDest_Chat, "Team switching is disabled.");
 }
 
 public void Test_BotWeaponsKeepTheAccountOfTheWeaponTheyReplace()
