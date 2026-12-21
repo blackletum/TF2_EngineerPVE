@@ -1,4 +1,4 @@
-<h1 align="center">One Thousand Engineers</h1>
+<h1 align="center">One Thousand Uncles</h1>
 
 <p align="center">
   <strong>A PVE gamemode for Team Fortress 2: human players on BLU against an army of Engineer bots on RED.</strong>
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=BGpKmJLSmlA"><img src="https://img.youtube.com/vi/BGpKmJLSmlA/maxresdefault.jpg" alt="One Thousand Engineers gameplay video" width="720"></a>
+  <a href="https://www.youtube.com/watch?v=BGpKmJLSmlA"><img src="https://img.youtube.com/vi/BGpKmJLSmlA/maxresdefault.jpg" alt="One Thousand Uncles gameplay video" width="720"></a>
 </p>
 
 ---
@@ -140,5 +140,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the plugin, run the test
 
 ## Acknowledgements
 
-One Thousand Engineers is not affiliated with Valve. The gamemode was designed by Uncle Dane for the Uncletopia
+One Thousand Uncles is not affiliated with Valve. The gamemode was designed by Uncle Dane for the Uncletopia
 servers, and Team Fortress 2 is the work of [Valve](https://www.valvesoftware.com/).
