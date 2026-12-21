@@ -4,7 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.5...HEAD)
+## [Unreleased](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.6...HEAD)
+
+## [0.9.6](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.5...0.9.6) - 2026-12-21
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+### What's Changed
+
+* Fix bot resupply errors after reloading a config without a weapon section by @moonlydays in https://github.com/moonlydays/one-thousand-uncles/pull/19
+
+**Full Changelog**: https://github.com/moonlydays/one-thousand-uncles/compare/0.9.5...0.9.6
 
 ## [0.9.5](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.4...0.9.5) - 2026-12-18
 
