@@ -1,11 +1,28 @@
-# One Thousand Engineers
+<h1 align="center">One Thousand Uncles</h1>
 
-[![Tests](https://github.com/MoonlyDays/TF2_EngineerPVE/actions/workflows/run-tests.yml/badge.svg?branch=master)](https://github.com/MoonlyDays/TF2_EngineerPVE/actions/workflows/run-tests.yml)
-[![Release](https://img.shields.io/github/v/release/MoonlyDays/TF2_EngineerPVE)](https://github.com/MoonlyDays/TF2_EngineerPVE/releases/latest)
-[![SourceMod](https://img.shields.io/badge/SourceMod-1.12-orange)](https://www.sourcemod.net/downloads.php?branch=stable)
-[![License](https://img.shields.io/github/license/MoonlyDays/TF2_EngineerPVE)](LICENSE)
+<p align="center">
+  <strong>A PVE gamemode for Team Fortress 2: human players on BLU against an army of Engineer bots on RED.</strong>
+</p>
 
-A PVE gamemode for Team Fortress 2: human players on BLU against an army of Engineer bots on RED.
+<p align="center">
+  <a href="https://github.com/MoonlyDays/TF2_EngineerPVE/actions/workflows/run-tests.yml"><img src="https://github.com/MoonlyDays/TF2_EngineerPVE/actions/workflows/run-tests.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/MoonlyDays/TF2_EngineerPVE/releases/latest"><img src="https://img.shields.io/github/v/release/MoonlyDays/TF2_EngineerPVE" alt="Latest release"></a>
+  <a href="https://www.sourcemod.net/downloads.php?branch=stable"><img src="https://img.shields.io/badge/SourceMod-1.12-orange" alt="SourceMod 1.12"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MoonlyDays/TF2_EngineerPVE" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="#installing">Installing</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#testing">Testing</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=BGpKmJLSmlA"><img src="https://img.youtube.com/vi/BGpKmJLSmlA/maxresdefault.jpg" alt="One Thousand Uncles gameplay video" width="720"></a>
+</p>
+
+---
 
 Designed by Uncle Dane for the Uncletopia servers. Up to 12 human players join BLU and have to fight through the
 sentries, dispensers and teleporters of a RED team made entirely of Engineer bots. It plays best on Payload and
@@ -111,12 +128,17 @@ sptest test ./scripting/...              # run every test
 sptest test --coverage ./scripting/...   # also report which lines the tests missed
 ```
 
-The same tests run in CI on every pull request and push to `master`.
+The same tests run in CI on every pull request and push to `main`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the plugin, run the tests and open a pull request.
 
-## Changelog
+## Acknowledgements
 
-See [CHANGELOG.md](CHANGELOG.md).
+One Thousand Uncles is not affiliated with Valve. The gamemode was designed by Uncle Dane for the Uncletopia
+servers, and Team Fortress 2 is the work of [Valve](https://www.valvesoftware.com/).

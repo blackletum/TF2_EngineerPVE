@@ -14,6 +14,7 @@
 #define WEAPON_FRONTIER_JUSTICE 141
 #define WEAPON_POMSON           588
 #define WEAPON_WRENCH           7
+#define WEAPON_WRANGLER         140
 
 public void BeforePluginStart()
 {
@@ -108,6 +109,22 @@ MRESReturn CallPointIsWithin(int trigger, any& within)
 {
     float point[3] = { 0.0, 0.0, 0.0 };
     return view_as<MRESReturn>(SPTest_CallDetour("PointIsWithin", within, GetEntityAddress(trigger), point));
+}
+
+MRESReturn CallCreateRagdollEntity(int client)
+{
+    any unused;
+    return view_as<MRESReturn>(SPTest_CallDetour("CTFPlayer::CreateRagdollEntity", unused, client,
+                                                 false, false, false, false, false, false, false, false, 0, false));
+}
+
+/** Loads a Weapons section the way Config_Load does, replacing the shipped config's weapons. */
+void LoadWeaponsFromString(const char[] config)
+{
+    KeyValues kv = new KeyValues("Weapons");
+    kv.ImportFromString(config);
+    Config_LoadWeaponsFromKV(kv);
+    delete kv;
 }
 
 //-------------------------------------------------------//
@@ -225,7 +242,31 @@ public void Test_ReloadCommandNeedsAdminAccess()
 
     SPTest_RunCommand(client, "sm_engipve_reload");
 
-    SPTest_AssertOutputContains("[console #1] [SM] You do not have access to this command.");
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
+    SPTest_AssertConVar("tf_bot_quota", "3");
+}
+
+public void Test_ReloadCommandRunsForAnAdminWhoCanChangeMaps()
+{
+    int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_CHANGEMAP);
+    SPTest_SetConVar("tf_bot_quota", "3");
+
+    SPTest_RunCommand(client, "sm_engipve_reload");
+
+    SPTest_AssertConVar("tf_bot_quota", "16");
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] Engineer PVE config was reloaded!");
+}
+
+public void Test_ReloadCommandIsRefusedToAdminsWithOtherFlags()
+{
+    int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_KICK | ADMFLAG_BAN);
+    SPTest_SetConVar("tf_bot_quota", "3");
+
+    SPTest_RunCommand(client, "sm_engipve_reload");
+
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
     SPTest_AssertConVar("tf_bot_quota", "3");
 }
 
@@ -388,12 +429,12 @@ public void Test_AutoTeamSendsTheHumanToBlue()
 public void Test_BecomeEngiBotMovesTheCallerToRed()
 {
     int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_ROOT);
 
-    // Clients have no admin flags in the fake server, so call the root-only command's handler directly.
-    cBecomeEngiBot(client, 0);
+    SPTest_RunCommand(client, "sm_becomeengibot");
 
     SPTest_AssertEquals(TFTeam_Bots, TF2_GetClientTeam(client));
-    SPTest_AssertOutputContains("[center #1] You are now an Engineer bot!");
+    SPTest_AssertMessage(client, MessageDest_Center, "You are now an Engineer bot!");
 }
 
 public void Test_BecomeEngiBotNeedsRootAccess()
@@ -402,8 +443,19 @@ public void Test_BecomeEngiBotNeedsRootAccess()
 
     SPTest_RunCommand(client, "sm_becomeengibot");
 
-    SPTest_AssertOutputContains("[console #1] [SM] You do not have access to this command.");
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
     SPTest_AssertNotCalled("ChangeClientTeam(");
+}
+
+public void Test_BecomeEngiBotIsRefusedToAdminsWithoutRoot()
+{
+    int client = SPTest_ConnectClient("Alice");
+    SPTest_SetClientFlags(client, ADMFLAG_GENERIC | ADMFLAG_CHANGEMAP | ADMFLAG_CHEATS);
+
+    SPTest_RunCommand(client, "sm_becomeengibot");
+
+    SPTest_AssertMessage(client, MessageDest_Console, "[SM] You do not have access to this command.");
+    SPTest_AssertEquals(TFTeam_Unassigned, TF2_GetClientTeam(client));
 }
 
 //-------------------------------------------------------//
@@ -598,7 +650,7 @@ public void Test_SpiesCannotCaptureRightAfterAPointIsCaptured()
     FirePointCaptured();
 
     SPTest_AssertFloatEquals(-1.0, TF2AttribFake_Get(spy, "increase player capture value"));
-    SPTest_AssertOutputContains("[hint #1] Capturing points is not allowed for Spies for the next 20.00 seconds");
+    SPTest_AssertMessage(spy, MessageDest_Hint, "Capturing points is not allowed for Spies for the next 20.00 seconds");
 }
 
 public void Test_OtherClassesCanStillCapture()
@@ -757,8 +809,6 @@ public void Test_BuildingGibsAreKeptWhenCleanupIsOff()
 public void Test_AmmoPacksAreNotDropped()
 {
     any unused;
-    // A bot on red: the plugin also enables Detour_CreateRagdollEntity on DropAmmoPack, and the fake
-    // server runs only that last pre callback, which returns Ignored for anyone not on the bot team.
     int bot = SPTest_ConnectClient("bot", ClientKind_Bot);
     ChangeClientTeam(bot, view_as<int>(TFTeam_Bots));
 
@@ -895,11 +945,11 @@ public void Test_ASecondCaptureDoesNotRestartTheBlock()
 
 public void Test_TeamSwitchingIsDisabled()
 {
-    SPTest_ConnectClient("Alice");
+    int client = SPTest_ConnectClient("Alice");
 
     // A gamerules virtual hook, which SPTest_CallDetour does not drive: call the callback as DHooks would.
     SPTest_AssertEquals(MRES_Supercede, CTFGameRules_HandleSwitchTeams(0, null));
-    SPTest_AssertOutputContains("[chat #1] Team switching is disabled.");
+    SPTest_AssertMessage(client, MessageDest_Chat, "Team switching is disabled.");
 }
 
 public void Test_BotWeaponsKeepTheAccountOfTheWeaponTheyReplace()
@@ -918,4 +968,113 @@ public void Test_BotWeaponsKeepTheAccountOfTheWeaponTheyReplace()
     int primary = GetPlayerWeaponSlot(bot, TFWeaponSlot_Primary);
     SPTest_AssertEquals(WEAPON_WIDOWMAKER, GetEntProp(primary, Prop_Send, "m_iItemDefinitionIndex"));
     SPTest_AssertEquals(1234, GetEntProp(primary, Prop_Send, "m_iAccountID"));
+}
+
+public void Test_BotsGetASecondaryWhenTheConfigHasOne()
+{
+    DefineConfigWeapons();
+    TF2EconFake_DefineItem(WEAPON_WRANGLER, "tf_weapon_laser_pointer");
+    SPTest_DefineItem(WEAPON_WRANGLER, TFWeaponSlot_Secondary);
+    LoadWeaponsFromString("\"Weapons\" { \"Secondary\" { \"Weapon\" \"140\" } }");
+    int bot = ConnectAs("bot", TFClass_Engineer, ClientKind_Bot);
+
+    FireInventoryApplication(bot);
+
+    SPTest_AssertEquals(1, g_hSecondaryWeapons.Length);
+    int secondary = GetPlayerWeaponSlot(bot, TFWeaponSlot_Secondary);
+    SPTest_AssertEquals(WEAPON_WRANGLER, GetEntProp(secondary, Prop_Send, "m_iItemDefinitionIndex"));
+}
+
+public void Test_WeaponsMissingFromAReloadedConfigAreCleared()
+{
+    LoadWeaponsFromString("\"Weapons\" { \"Secondary\" { \"Weapon\" \"140\" } }");
+
+    SPTest_AssertEquals(INVALID_HANDLE, g_hPrimaryWeapons);
+    SPTest_AssertEquals(INVALID_HANDLE, g_hMeleeWeapons);
+    SPTest_AssertEquals(1, g_hSecondaryWeapons.Length);
+}
+
+public void Test_BotsResupplyAfterAReloadDropsAWeaponSlot()
+{
+    DefineConfigWeapons();
+    TF2EconFake_DefineItem(WEAPON_WRANGLER, "tf_weapon_laser_pointer");
+    SPTest_DefineItem(WEAPON_WRANGLER, TFWeaponSlot_Secondary);
+    LoadWeaponsFromString("\"Weapons\" { \"Secondary\" { \"Weapon\" \"140\" } }");
+    int bot = ConnectAs("bot", TFClass_Engineer, ClientKind_Bot);
+
+    FireInventoryApplication(bot);
+
+    SPTest_AssertEquals(-1, GetPlayerWeaponSlot(bot, TFWeaponSlot_Primary), "no primary is configured any more");
+    int secondary = GetPlayerWeaponSlot(bot, TFWeaponSlot_Secondary);
+    SPTest_AssertEquals(WEAPON_WRANGLER, GetEntProp(secondary, Prop_Send, "m_iItemDefinitionIndex"));
+}
+
+public void Test_BotsKeepTheirNameWhenNoNamesAreConfigured()
+{
+    KeyValues kv = new KeyValues("Names");
+    Config_LoadNamesFromKV(kv);
+    delete kv;
+    int bot = SPTest_ConnectClient("bot", ClientKind_Bot);
+
+    SPTest_Advance(0.2);
+
+    char name[MAX_NAME_LENGTH];
+    GetClientName(bot, name, sizeof(name));
+    SPTest_AssertStrEquals("bot", name);
+    SPTest_AssertEquals(TFTeam_Bots, TF2_GetClientTeam(bot));
+}
+
+public void Test_RoundTimerUpdatesAreSkippedOnMapsWithoutATimer()
+{
+    FireSetupFinished();
+
+    SPTest_Advance(2.0);
+
+    SPTest_AssertEquals(true, g_bIsRoundActive);
+    SPTest_AssertNotCalled("AcceptEntityInput(");
+}
+
+public void Test_SappersAreNotInstaRemovedWhenDisabled()
+{
+    SPTest_SetConVar("sm_engipve_bot_sapper_insta_remove", "0");
+    int bot = SPTest_ConnectClient("bot", ClientKind_Bot);
+    ChangeClientTeam(bot, view_as<int>(TFTeam_Bots));
+    int sapper = SPTest_CreateEntity("obj_attachment_sapper");
+
+    SPTest_AssertFloatEquals(0.0, SPTest_DamageEntity(sapper, bot, 25.0));
+}
+
+public void Test_BotRagdollsAreSkipped()
+{
+    int bot = SPTest_ConnectClient("bot", ClientKind_Bot);
+    ChangeClientTeam(bot, view_as<int>(TFTeam_Bots));
+
+    SPTest_AssertEquals(MRES_Supercede, CallCreateRagdollEntity(bot));
+}
+
+public void Test_HumanRagdollsAreKept()
+{
+    int human = SPTest_ConnectClient("Alice");
+    ChangeClientTeam(human, view_as<int>(TFTeam_Humans));
+
+    SPTest_AssertEquals(MRES_Ignored, CallCreateRagdollEntity(human));
+}
+
+public void Test_BotRagdollsAreKeptWhenCleanupIsOff()
+{
+    SPTest_SetConVar("sm_engipve_clear_gibs", "0");
+    int bot = SPTest_ConnectClient("bot", ClientKind_Bot);
+    ChangeClientTeam(bot, view_as<int>(TFTeam_Bots));
+
+    SPTest_AssertEquals(MRES_Ignored, CallCreateRagdollEntity(bot));
+}
+
+public void Test_EndingASpyBlockThatIsNotRunningLeavesCapturingAlone()
+{
+    int spy = ConnectAs("Alice", TFClass_Spy);
+    TF2Attrib_SetByName(spy, "increase player capture value", -1.0);
+
+    PVE_EndSpyBlocking();
+
+    SPTest_AssertFloatEquals(-1.0, TF2AttribFake_Get(spy, "increase player capture value"));
 }
