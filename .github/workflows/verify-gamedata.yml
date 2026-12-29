@@ -15,70 +15,84 @@ permissions:
 
 env:
   GAMEDATA: gamedata/tf2.engipve.txt
+  BLITZ_URL: https://blitz.mikusch.tf/api/v1/update?games=tf2
 
 jobs:
   verify:
     name: Verify gamedata with Blitz
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7.0.1
 
       - name: Query Blitz
+        id: blitz
         run: |
-          curl -fsS --retry 3 --retry-delay 10 --max-time 300 \
-            -X POST https://blitz.mikusch.tf/api/verify \
-            -H 'accept: application/x-ndjson' \
-            -H 'content-type: text/plain;charset=UTF-8' \
+          # curl retries 429 and 503 (BUSY) on its own and honours Retry-After.
+          # An answer can take up to 100 seconds.
+          STATUS=$(curl -sS --retry 8 --max-time 150 \
+            -H 'Content-Type: text/plain' \
+            -H 'Accept: application/json' \
             --data-binary @"$GAMEDATA" \
-            -o "$RUNNER_TEMP/response.ndjson"
+            -o "$RUNNER_TEMP/report.json" \
+            -w '%{http_code}' \
+            "$BLITZ_URL")
 
-          # The stream is progress lines followed by a single result line
-          jq -c 'select(.result)' "$RUNNER_TEMP/response.ndjson" | tail -n1 > "$RUNNER_TEMP/result.json"
-          if [ ! -s "$RUNNER_TEMP/result.json" ]; then
-            echo "::error::Blitz response contained no result"
-            tail -c 2000 "$RUNNER_TEMP/response.ndjson"
-            exit 1
+          if [ "$STATUS" = "200" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-          PARSE_ERROR=$(jq -r '.result.report.parseError // empty' "$RUNNER_TEMP/result.json")
-          if [ -n "$PARSE_ERROR" ]; then
-            echo "::error::Blitz could not parse gamedata: $PARSE_ERROR"
-            exit 1
+          CODE=$(jq -r '.code // empty' "$RUNNER_TEMP/report.json" 2>/dev/null || true)
+          DETAIL=$(jq -r '.detail // empty' "$RUNNER_TEMP/report.json" 2>/dev/null || true)
+
+          # A TF2 update shipped and Blitz hasn't indexed it yet; next week's run picks it up.
+          if [ "$STATUS" = "409" ]; then
+            echo "::warning::Blitz hasn't indexed the latest TF2 build yet ($CODE): $DETAIL"
+            echo "Blitz hasn't indexed the latest TF2 build yet. Re-run this workflow later." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-      - name: Apply suggested gamedata
+          echo "::error::Blitz returned HTTP $STATUS ${CODE:+($CODE)}: ${DETAIL:-$(head -c 2000 "$RUNNER_TEMP/report.json")}"
+          exit 1
+
+      - name: Apply updated gamedata
+        if: steps.blitz.outputs.ok == 'true'
         run: |
-          # -j: write the target verbatim, without adding a trailing newline
-          jq -j '.result.report.target' "$RUNNER_TEMP/result.json" > "$GAMEDATA"
+          # -j: write the file verbatim, without adding a trailing newline
+          jq -j '.file' "$RUNNER_TEMP/report.json" > "$GAMEDATA"
           git diff --stat
 
       - name: Build PR body
+        if: steps.blitz.outputs.ok == 'true'
         run: |
           jq -r '
-            .result as $r
-            | ($r.report.games | map(.targetNotes[]) | map(select(.tone == "WARN" or .tone == "BAD"))) as $flagged
-            | ($r.report.games | map(.targetNotes[]) | map(.tone) | group_by(.) | map("\(.[0]): \(length)") | join(", ")) as $counts
-            | [
-                "Automated gamedata check against [Blitz](https://blitz.mikusch.tf/verify).",
-                "",
-                "**Matching builds:** \($r.matchingBuilds | to_entries | map("\(.key) \(.value | join(", "))") | join("; "))",
-                "**Lines inserted:** \($r.report.inserted | length), **replaced:** \($r.report.replaced | length)",
-                "**Notes:** \($counts)",
-                "",
-                "## Needs review",
-                "",
-                (if ($flagged | length) == 0 then "Nothing flagged as WARN or BAD."
-                 else ($flagged | map("- **\(.tone)** line \(.line): \(.reason)") | join("\n")) end),
-                "",
-                "> Low-confidence values (REVIEW / INDIRECT_ANCHOR) must be tested on a server before merging."
-              ]
+            def val: if . == null then "_missing_" elif . == "" then "_empty_" else "`\(.)`" end;
+            [
+              "Automated gamedata check against [Blitz](https://blitz.mikusch.tf).",
+              "",
+              "**Checked builds:** \(.games | map("\(.game) \(.builds | join(", "))") | join("; "))",
+              "",
+              "## Changes",
+              "",
+              (if (.changes | length) == 0 then "No values changed."
+               else (.changes | map("- line \(.line): \(.section) `\(.entry)` (\(.platform)) \(.from | val) → \(.to | val)") | join("\n")) end),
+              "",
+              "## Problems",
+              "",
+              (if (.problems | length) == 0 then "Nothing flagged."
+               else (.problems | map("- **\(.severity)** `\(.code)` line \(.line): \(.section) `\(.entry)` (\(.platform)): \(.reason)") | join("\n")) end),
+              "",
+              "> Blitz only checks Signatures and Offsets. If a signature changed, check the Addresses and patches that use it, and test on a server before merging."
+            ]
             | join("\n")
-          ' "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/pr-body.md"
+          ' "$RUNNER_TEMP/report.json" > "$RUNNER_TEMP/pr-body.md"
           cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open or update pull request
+        if: steps.blitz.outputs.ok == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           branch: blitz/gamedata-update
