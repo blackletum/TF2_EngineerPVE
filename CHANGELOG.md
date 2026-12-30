@@ -4,7 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.7...HEAD)
+## [Unreleased](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0,9,7...HEAD)
+
+## [0,9,7](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.7...0,9,7) - 2026-12-30
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+### What's Changed
+
+* Update gamedata from Blitz by @github-actions\[bot\] in https://github.com/moonlydays/one-thousand-uncles/pull/23
+
+**Full Changelog**: https://github.com/moonlydays/one-thousand-uncles/compare/0.9.6...0,9,7
 
 ## [0.9.7](https://github.com/MoonlyDays/TF2_EngineerPVE/compare/0.9.6...0.9.7) - 2026-12-30
 
